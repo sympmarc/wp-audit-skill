@@ -1111,6 +1111,60 @@ def read_people(wb):
     return people, services
 
 
+def read_kept(wb):
+    """What a spreadsheet holds besides its rows, for re-checks and conversion: the accessibility deadline
+    (#157), the last hand checks (#154), Lighthouse page scores, how each WCAG criterion was checked and the
+    older files already checked (#128). A re-check takes only the deadline and hand checks from here."""
+    def day(v):
+        return v.isoformat()[:10] if hasattr(v, "isoformat") else str(v or "").strip()
+    kept = {}
+    if "Scorecard" in wb.sheetnames:
+        sc = wb["Scorecard"]
+        for r in range(1, 20):
+            if sc.cell(r, 1).value == "Accessibility deadline":
+                m = re.search(r"\d{4}-\d{2}-\d{2}", str(sc.cell(r, 2).value or ""))
+                if m:
+                    kept["accessibility_deadline"] = m.group(0)
+    if HAND_TAB in wb.sheetnames:
+        hs = wb[HAND_TAB]
+        head = [c.value for c in hs[HEADER]]
+        hand = []
+        for r in range(HEADER + 1, hs.max_row + 1):
+            row = dict(zip(head, (c.value for c in hs[r])))
+            if row.get("Page"):
+                hand.append({"page": row["Page"], "link": row.get("Link") or "", "date": day(row.get("Date checked")),
+                             "checks": {k: v for k, v in row.items() if k not in ("Page", "Link", "Date checked") and v}})
+        if hand:
+            kept["hand_checks"] = hand
+    if PAGE_SCORES_TAB in wb.sheetnames:
+        ps = wb[PAGE_SCORES_TAB]
+        head = [c.value for c in ps[HEADER]]
+        pages = []
+        for line in ps.iter_rows(min_row=HEADER + 1, values_only=True):
+            row = dict(zip(head, line))
+            if row.get("Page") and isinstance(row.get("Score"), (int, float)):
+                pages.append({"page": row["Page"], "link": row.get("Link") or "", "score": row["Score"],
+                              "date": day(row.get("Date checked")), "issues": row.get("Main issues") or ""})
+        if pages:
+            kept["lighthouse"] = pages
+    if CRITERIA_TAB in wb.sheetnames:  # what each criterion was checked with, for a conversion
+        checked = []
+        for line in wb[CRITERIA_TAB].iter_rows(min_row=HEADER + 1, values_only=True):
+            if not line or not line[0]:
+                continue
+            m = re.search(r'"Fails","([^"]+)"', str(line[3] or ""))
+            static = m.group(1) if m else str(line[3] or "")
+            if static in ("Partly checked", "No failures found"):
+                for how in str(line[5] or "").split("; "):
+                    if how and how != "Not checked":
+                        checked.append({"id": str(line[0]), "how": how, "full": static == "No failures found"})
+        if checked:
+            kept["wcag_checked"] = checked
+    if read_older_record(wb):
+        kept["older_files_checked"] = read_older_record(wb)
+    return kept
+
+
 def build(data, out, blank):
     data = with_people_gaps(data)
     wb = Workbook()

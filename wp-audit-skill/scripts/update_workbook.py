@@ -39,7 +39,7 @@ from openpyxl import load_workbook  # noqa: E402
 sys.path.insert(0, __import__("os").path.dirname(__import__("os").path.abspath(__file__)))
 from wp_audit_common import KEEP_TABS, redact  # noqa: E402
 from wp_audit_common import TABS, VERSION, summarize  # noqa: E402
-from build_workbook import people_gap_rows, read_people  # noqa: E402
+from build_workbook import people_gap_rows, read_kept, read_people  # noqa: E402
 
 DONE = "\u2611"
 HEADER = 4
@@ -453,24 +453,10 @@ def main():
     new["archive"] = archive
     new["resolved_this_check"] = count["resolved"]
     # Keep the accessibility deadline and the last hand checks unless this check sets new ones (#157, #154).
-    if not new.get("accessibility_deadline") and "Scorecard" in wb.sheetnames:
-        sc = wb["Scorecard"]
-        for r in range(1, 20):
-            if sc.cell(r, 1).value == "Accessibility deadline":
-                m = re.search(r"\d{4}-\d{2}-\d{2}", str(sc.cell(r, 2).value or ""))
-                if m:
-                    new["accessibility_deadline"] = m.group(0)
-    if not new.get("hand_checks") and "Hand checks" in wb.sheetnames:
-        hs = wb["Hand checks"]
-        head = [c.value for c in hs[HEADER]]
-        kept_hand = []
-        for r in range(HEADER + 1, hs.max_row + 1):
-            row = dict(zip(head, (c.value for c in hs[r])))
-            if row.get("Page"):
-                kept_hand.append({"page": row["Page"], "link": row.get("Link") or "", "date": day(row.get("Date checked")),
-                                  "checks": {k: v for k, v in row.items() if k not in ("Page", "Link", "Date checked") and v}})
-        if kept_hand:
-            new["hand_checks"] = kept_hand
+    earlier = read_kept(wb)
+    for field in ("accessibility_deadline", "hand_checks"):
+        if not new.get(field) and earlier.get(field):
+            new[field] = earlier[field]
     # People and Services (#202) carry over unless this check gives new ones.
     kept_people, kept_services = read_people(wb)
     if "people" not in new and kept_people:

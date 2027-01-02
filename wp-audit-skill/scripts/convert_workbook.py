@@ -199,7 +199,9 @@ def convert(path, when, info, not_checked):
     data = {"site": site, "audit_date": when, "tabs": tabs, "archive": archive, "summary": summary,
             "coverage": coverage, "area_status": status, "history": history,
             "converted_from": os.path.basename(path)}
-    from build_workbook import read_people
+    from build_workbook import read_kept, read_people
+    # The accessibility deadline, hand checks, page scores and older files checked (#157, #154, #128).
+    data.update(read_kept(wb))
     people, services = read_people(wb)
     if people:
         data["people"] = people

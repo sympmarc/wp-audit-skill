@@ -159,6 +159,43 @@ def test_workbook_criteria_tab_and_deadline(findings, tmp_path):
     assert "not a statement that the site meets" in a["not_a_conformance_claim"]
 
 
+def test_conversion_keeps_deadline_hand_checks_and_page_scores(findings, tmp_path):
+    """Checking an existing spreadsheet (convert_workbook.py, then a rebuild) kept the rows but dropped the
+    accessibility deadline, hand checks, page scores, how criteria were checked and the older files
+    checked. Found on the real Brownell copy while checking 1.10.0."""
+    data = complete(findings)
+    data["accessibility_deadline"] = "2028-04-26"
+    data["hand_checks"] = [{"page": "Home", "link": "https://www.example.org/", "date": "2026-12-31",
+                            "checks": {"Keyboard": "Pass", "Target size": "Fail"}}]
+    data["lighthouse"] = [{"page": "Home", "link": "https://www.example.org/", "score": 88, "date": "2026-12-31",
+                           "issues": "Low contrast"}]
+    data["wcag_checked"] = [{"id": "3.1.1", "how": "Page language set on every page", "full": True}]
+    data["older_files_checked"] = [["old audit.xlsx", "2026-12-20T10:00:00", "2026-12-31"]]
+    src = tmp_path / "f.json"
+    src.write_text(json.dumps(data))
+    first = tmp_path / "audit.xlsx"
+    run("build_workbook.py", src, first)
+    conv = tmp_path / "conv.json"
+    run("convert_workbook.py", first, conv, "--date", "2027-01-02")
+    back = json.loads(conv.read_text())
+    assert back["accessibility_deadline"] == "2028-04-26"
+    assert {"Keyboard": "Pass", "Target size": "Fail"}.items() <= back["hand_checks"][0]["checks"].items()
+    assert back["lighthouse"][0]["score"] == 88
+    assert {"id": "3.1.1", "how": "Page language set on every page", "full": True} in back["wcag_checked"]
+    assert back["older_files_checked"][0][0] == "old audit.xlsx"
+    again = tmp_path / "again.xlsx"
+    run("build_workbook.py", conv, again)
+    run("build_workbook.py", "--verify", conv, again)
+    wb = load_workbook(again)
+    assert {"Hand checks", "Page scores"} <= set(wb.sheetnames)
+    sc = wb["Scorecard"]
+    assert "Accessibility deadline" in [sc.cell(r, 1).value for r in range(1, 20)]
+    ws = wb["Accessibility criteria"]
+    rows = {ws.cell(r, 1).value: r for r in range(5, ws.max_row + 1) if ws.cell(r, 1).value}
+    assert ws.cell(rows["3.1.1"], 4).value.endswith('"No failures found")')
+    assert ws.cell(rows["2.1.1"], 4).value.endswith('"Partly checked")')
+
+
 def test_no_deadline_no_row(findings, tmp_path):
     src = tmp_path / "f.json"
     src.write_text(json.dumps(complete(findings)))

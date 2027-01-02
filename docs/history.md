@@ -28,6 +28,8 @@ The skill grew out of volunteer work on two WordPress sites in Little Compton, R
 | Dec 30 | Docs site and [user guide](https://sympmarc.github.io/wp-audit-skill/user-guide.html) on GitHub Pages. First comment from outside the project. A logo: four tiles for cleanup, security, upkeep and accessibility, and a green tick for done. |
 | Dec 30 | Renamed **WP Audit Skill**, and the repository moved to `sympmarc/wp-audit-skill`, since using "WordPress" in a product or project name needs the WordPress Foundation's permission. Old links redirect. |
 | Dec 31 | **1.9.0**: accessibility against WCAG 2.1 AA, with an Accessibility criteria tab, hand checks, a deadline on the Scorecard and documents that could be pages. The skill itself renamed `wp-audit-skill`. |
+| Dec 31 | **1.9.1**: fixes from the first Copilot Chat test round: the deadline row, the criteria counts, row heights and the name of a file with recorded fixes. |
+| Jan 2027 | **1.10.0**: one package for Claude, Copilot Chat and Copilot Cowork, a browser collector for outside reviews, Site at a glance, People and Services tabs, re-checks that keep earlier review work, and a [case study](case-study-sympmarc.md) that follows sympmarc.com through four checks. |
 
 ## By the numbers, at 1.8.0
 
@@ -35,4 +37,4 @@ The skill grew out of volunteer work on two WordPress sites in Little Compton, R
 
 ## What's next
 
-1.10.0 is about plugins and follow-through: a list of plugins WordPress itself now covers, asking users to share new plugin findings, reminder emails to row owners and redirects for removed pages. The plan is in the [1.10.0 milestone](https://github.com/sympmarc/wp-audit-skill/milestones).
+1.11.0 is about shorter spreadsheets and clear owners: less repetition in the tabs, and people, roles and services named against the work. The plan is in the [1.11.0 milestone](https://github.com/sympmarc/wp-audit-skill/milestones).
