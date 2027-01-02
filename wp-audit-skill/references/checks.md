@@ -129,7 +129,7 @@ Review those rows like any others: old isn't always broken, and a closure may no
 
 **Email delivery.** Forms, orders and password resets arrive only if the domain's mail records are right. Look up the DNS records (WordPress.com domain tools, or a web lookup such as `https://dns.google/resolve?name=example.org&type=TXT`):
 - SPF (TXT on the domain, `v=spf1`) and DMARC (TXT on `_dmarc.<domain>`, `v=DMARC1`): either missing is Medium (mail may land in spam); DMARC `p=none` is Low.
-- DKIM needs the mail service's selector (`google._domainkey`, `selector1._domainkey` for Microsoft 365): check the usual one for the service the MX records point to, and say "not found", not "missing", if the selector is unknown.
+- DKIM needs the mail service's selector (`google._domainkey`, `selector1._domainkey` for Microsoft 365): check the usual one for the service the MX records point to, and say "not found", not "missing", if the selector is unknown. Usual selectors: `wpcloud1` and `wpcloud2` for WordPress.com, `selector1` and `selector2` for Microsoft 365, `google` for Google Workspace. When one that should exist doesn't resolve, suggest looking for the domain typed twice in the record's name (`wpcloud1._domainkey.example.example.com`): DNS screens add the domain themselves, and often cut long names short.
 - How the site sends: an SMTP or mail-service plugin (WP Mail SMTP, Post SMTP), or the host's default, which often fails these checks. Never send a test message without approval.
 - A `.wordpress.com` address with no domain of its own: "Not applicable".
 
