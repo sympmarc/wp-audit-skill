@@ -1912,3 +1912,13 @@ def test_size_budgets():
     # The ZIP adds scripts/openpyxl_bundle.py, so the folder itself may hold 19 files besides SKILL.md.
     assert len(files) <= 19, f"{len(files)} files besides SKILL.md: Cowork allows 20 in the ZIP, bundle included"
     assert all(p.stat().st_size < 5 * 1024 * 1024 for p in files)  # Cowork: 5 MB a file
+
+
+def test_release_template_is_current(tmp_path):
+    """The blank spreadsheet attached to each release is made by build_workbook.py --blank; it had fallen behind
+    (no People or Services tabs) in the 1.10.0 build."""
+    blank = tmp_path / "blank.xlsx"
+    run("build_workbook.py", "--blank", blank)
+    shipped = Path(__file__).parent.parent / "release-assets" / "audit-template.xlsx"
+    assert load_workbook(shipped).sheetnames == load_workbook(blank).sheetnames, \
+        "Run build_workbook.py --blank release-assets/audit-template.xlsx"
